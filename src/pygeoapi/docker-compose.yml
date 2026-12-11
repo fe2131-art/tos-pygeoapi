@@ -1,0 +1,332 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official pygeoapi image
+    # (geopython/pygeoapi on
+    # Docker Hub, the pygeoapi
+    # project's own image),
+    # version-pinned to the
+    # 0.24.0 tag for amd64 and
+    # arm64 (verified from the
+    # Docker Hub API), not
+    # latest. The image is
+    # bundled unmodified.
+    # pygeoapi is MIT licensed,
+    # bundled libraries and
+    # Ubuntu packages are under
+    # their own licences, the
+    # bundled Natural Earth
+    # sample data is public
+    # domain, and the pygeoapi
+    # name is a trademark of
+    # its owner (see the .lang,
+    # disclosed in all 26
+    # languages). It is an OGC
+    # API geospatial data
+    # server in one container
+    # on this one port. There
+    # is no external database:
+    # configuration and the
+    # administrator's data
+    # files live in the TOS
+    # data folder (below).
+    image: geopython/pygeoapi:0.24.0
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # The TOS data folder is
+    # mounted at /data. On
+    # first start the wrapper
+    # seeds a local-only sample
+    # configuration there
+    # (pygeoapi-config.yml,
+    # bundled sample
+    # collections only; the
+    # upstream demo's external
+    # WFS collections are NOT
+    # seeded, so nothing
+    # connects outside by
+    # default, verified live).
+    # The generated OpenAPI
+    # document also lands in
+    # /data. Edit
+    # pygeoapi-config.yml, add
+    # your own data files to
+    # the folder and restart
+    # the app to publish your
+    # own collections (edits
+    # survive recreation and
+    # take effect on restart,
+    # verified live). Privacy:
+    # anyone who can read the
+    # app data folder can read
+    # the configuration and
+    # data files; keep the
+    # folder private and back
+    # it up. Deleting the app
+    # data folder deletes the
+    # configuration and your
+    # data files (disclosed in
+    # all 26 languages).
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/data
+    # Web/API interface only
+    # (5000 inside the
+    # container) at
+    # <NAS>:18477. The upstream
+    # default port is 80
+    # (CONTAINER_PORT in the
+    # image entrypoint); this
+    # package sets
+    # CONTAINER_PORT=5000 so
+    # no privileged port is
+    # needed (verified live).
+    # WARNING: pygeoapi has NO
+    # built-in authentication
+    # and this package adds
+    # none (admin mode stays
+    # off): anyone who can
+    # reach this port can read
+    # all published collections
+    # and execute configured
+    # processes without
+    # logging in (both
+    # verified live);
+    # collections are not
+    # editable by default
+    # (write attempts answer
+    # 400, verified live).
+    # Trusted LAN only, never
+    # expose it to the
+    # internet (see the .lang,
+    # disclosed in all 26
+    # languages). This is the
+    # only published port.
+    ports:
+      - "18477:5000"
+    # Timezone, a loopback
+    # proxy bypass, the
+    # container port (5000,
+    # above), two gunicorn
+    # workers (upstream
+    # default is four; two is
+    # ample for a NAS), and
+    # the config/OpenAPI paths
+    # inside the data folder.
+    # PYGEOAPI_SERVER_URL is
+    # the base URL written
+    # into API links; change
+    # it in pygeoapi-config.yml
+    # if links must carry the
+    # NAS address. No
+    # credential is packaged
+    # because the app has no
+    # login at all (above).
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+      - CONTAINER_PORT=5000
+      - WSGI_WORKERS=2
+      - PYGEOAPI_CONFIG=/data/pygeoapi-config.yml
+      - PYGEOAPI_OPENAPI=/data/openapi.yml
+      - PYGEOAPI_ASYNCAPI=/data/asyncapi.yml
+      - PYGEOAPI_SERVER_URL=http://localhost:18477
+    # user: "0:0" is
+    # DELIBERATE for the start
+    # step only: the image
+    # declares no user and
+    # would run as root, and a
+    # root-owned TOS data
+    # folder would not be
+    # writable by the image's
+    # ubuntu user (uid/gid
+    # 1000:1000), so the
+    # wrapper below chowns the
+    # folder to 1000:1000 and
+    # then drops to ubuntu
+    # with su before execing
+    # the upstream entrypoint,
+    # so pygeoapi itself never
+    # runs as root. Root only
+    # affects file ownership
+    # inside the mounted data
+    # folder. No privileged
+    # mode, host networking or
+    # device access is needed
+    # (5000 is above the
+    # privileged port range).
+    # This root reason is
+    # disclosed in the .lang in
+    # all 26 languages and in
+    # the submission Remarks.
+    user: "0:0"
+    # Third-party API
+    # disclosure: the seeded
+    # configuration makes no
+    # external connections and
+    # sends no data off the
+    # NAS. Only data providers
+    # the administrator
+    # configures in
+    # pygeoapi-config.yml
+    # (for example WFS,
+    # PostgreSQL, Elasticsearch
+    # or S3 sources) are
+    # contacted, and the HTML
+    # map view loads map tiles
+    # from
+    # tile.openstreetmap.org
+    # in the visitor's browser
+    # (verified in the served
+    # HTML). No analytics or
+    # telemetry. This is
+    # disclosed in the .lang in
+    # all 26 languages.
+    # Wrapper: seed the
+    # local-only sample
+    # configuration on first
+    # start only, chown the
+    # data folder to the image
+    # user, then run the
+    # upstream entrypoint as
+    # ubuntu with its HOME.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /data
+        if [ ! -s /data/pygeoapi-config.yml ]; then
+          cat > /data/pygeoapi-config.yml <<'PYGEOAPI_SEED_EOF'
+        server:
+            bind:
+                host: 0.0.0.0
+                port: 5000
+            url: ${PYGEOAPI_SERVER_URL:-http://localhost:18477}
+            mimetype: application/json; charset=UTF-8
+            encoding: utf-8
+            gzip: false
+            language: en-US
+            cors: true
+            pretty_print: true
+            admin: false
+            limits:
+                default_items: 10
+                max_items: 50
+            map:
+                url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+                attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+            ogc_schemas_location: /schemas.opengis.net
+        logging:
+            level: ERROR
+        metadata:
+            identification:
+                title: pygeoapi on TerraMaster NAS
+                description: pygeoapi provides an API to geospatial data. Edit pygeoapi-config.yml in the app data folder and restart the app to publish your own collections.
+                keywords:
+                    - geospatial
+                    - data
+                    - api
+                keywords_type: theme
+                terms_of_service: https://creativecommons.org/licenses/by/4.0/
+                url: https://pygeoapi.io
+            license:
+                name: CC-BY 4.0 license
+                url: https://creativecommons.org/licenses/by/4.0/
+            provider:
+                name: pygeoapi Development Team
+                url: https://pygeoapi.io
+            contact:
+                name: NAS administrator
+                email: you@example.org
+                url: https://pygeoapi.io
+        resources:
+            obs:
+                type: collection
+                title: Observations (sample)
+                description: Sample observations bundled with pygeoapi
+                keywords:
+                    - observations
+                    - monitoring
+                extents:
+                    spatial:
+                        bbox: [-180,-90,180,90]
+                        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+                    temporal:
+                        begin: 2000-10-30T18:24:39Z
+                        end: 2007-10-30T08:57:29Z
+                providers:
+                    - type: feature
+                      name: CSV
+                      data: tests/data/obs.csv
+                      id_field: id
+                      geometry:
+                          x_field: long
+                          y_field: lat
+            lakes:
+                type: collection
+                title: Large Lakes (sample)
+                description: Lakes of the world, public domain (Natural Earth sample data bundled with pygeoapi)
+                keywords:
+                    - lakes
+                extents:
+                    spatial:
+                        bbox: [-180,-90,180,90]
+                        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+                    temporal:
+                        begin: 2011-11-11
+                        end: null
+                providers:
+                    - type: feature
+                      name: GeoJSON
+                      data: tests/data/ne_110m_lakes.geojson
+                      id_field: id
+            countries:
+                type: collection
+                title: Countries in the world (sample)
+                description: Countries of the world (Natural Earth sample data bundled with pygeoapi)
+                keywords:
+                    - countries
+                extents:
+                    spatial:
+                        bbox: [-180, -90, 180, 90]
+                        crs: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+                    temporal:
+                        begin:
+                        end: null
+                providers:
+                    - type: feature
+                      name: SQLiteGPKG
+                      data: tests/data/ne_110m_admin_0_countries.sqlite
+                      id_field: ogc_fid
+                      table: ne_110m_admin_0_countries
+            hello-world:
+                type: process
+                processor:
+                    name: HelloWorld
+        PYGEOAPI_SEED_EOF
+        fi
+        chown -R 1000:1000 /data
+        exec su ubuntu -s /bin/bash -c 'export HOME=/home/ubuntu; exec /entrypoint.sh run'
+    # Healthcheck: the image
+    # has no curl or wget, so
+    # the probe uses the
+    # image's own python3 to
+    # HTTP-GET /collections on
+    # the API port (proxy
+    # bypassed) and require a
+    # 200 reply: exit 0 when
+    # pygeoapi serves HTTP,
+    # exit 1 when nothing
+    # listens (verified live).
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import sys,urllib.request; o=urllib.request.build_opener(urllib.request.ProxyHandler({})); r=o.open('http://127.0.0.1:5000/collections',timeout=5); sys.exit(0 if r.status==200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+x-app-meta:
+  web:
+    port: 18477
+    protocol: http
