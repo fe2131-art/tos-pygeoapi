@@ -131,35 +131,13 @@ services:
       - PYGEOAPI_OPENAPI=/data/openapi.yml
       - PYGEOAPI_ASYNCAPI=/data/asyncapi.yml
       - PYGEOAPI_SERVER_URL=http://localhost:18477
-    # user: "0:0" is
-    # DELIBERATE for the start
-    # step only: the image
-    # declares no user and
-    # would run as root, and a
-    # root-owned TOS data
-    # folder would not be
-    # writable by the image's
-    # ubuntu user (uid/gid
-    # 1000:1000), so the
-    # wrapper below chowns the
-    # folder to 1000:1000 and
-    # then drops to ubuntu
-    # with su before execing
-    # the upstream entrypoint,
-    # so pygeoapi itself never
-    # runs as root. Root only
-    # affects file ownership
-    # inside the mounted data
-    # folder. No privileged
-    # mode, host networking or
-    # device access is needed
-    # (5000 is above the
-    # privileged port range).
-    # This root reason is
-    # disclosed in the .lang in
-    # all 26 languages and in
-    # the submission Remarks.
-    user: "0:0"
+    # V1 remediation 2026-12-15 (campaign batch B4): runs as
+    # uid/gid 1000:1000 (ubuntu), the UID pygeoapi itself
+    # already ran as. The TOS installer chowns the app data
+    # folder (/data) to this UID, so the wrapper no longer
+    # needs root to chown it or su to ubuntu; the upstream
+    # entrypoint is execed directly as this user.
+    user: "1000:1000"
     # Third-party API
     # disclosure: the seeded
     # configuration makes no
@@ -306,8 +284,11 @@ services:
                     name: HelloWorld
         PYGEOAPI_SEED_EOF
         fi
-        chown -R 1000:1000 /data
-        exec su ubuntu -s /bin/bash -c 'export HOME=/home/ubuntu; exec /entrypoint.sh run'
+        # Runs as uid 1000 already (user: above); the old chown
+        # and su drop are removed. The data files are created
+        # by this user, so they are already owned by 1000.
+        export HOME=/home/ubuntu
+        exec /entrypoint.sh run
     # Healthcheck: the image
     # has no curl or wget, so
     # the probe uses the
