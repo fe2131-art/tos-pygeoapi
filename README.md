@@ -1,9 +1,10 @@
 # pygeoapi for TOS 7 (TerraMaster App Center package)
 
-A TOS 7 Docker application package for pygeoapi 0.24.0,
+A TOS 7 Docker application package for pygeoapi 0.24.0-1,
 packaged unmodified from the official upstream Docker image.
 Official site: https://pygeoapi.io
 Help / documentation: https://pygeoapi.io
+Source repository: https://github.com/fe2131-art/tos-pygeoapi
 Publisher: fe2131-art
 
 ## Package contents
@@ -18,7 +19,7 @@ licence text (`upstream-LICENSE.txt`).
 
 ## Privacy policy
 
-Privacy policy: this package stores all application data only in its TOS data folder on this NAS. The packager collects no personal data, and no data is shared with third parties except as stated in the third-party API disclosure below. Data is retained until the user deletes it in the application or uninstalls with data deletion; users can access, correct and delete their data through the application and the NAS file manager, which is also the deletion channel. Security measures: keep the NAS and this application updated and use it on a trusted network as described above. Licence: packaged unmodified from the official upstream Docker image under the MIT licence; the full licence text is in the public source repository (upstream-LICENSE.txt) and all trademarks belong to their owners. Third-party API disclosure: the seeded configuration makes no external connections and sends no data off the NAS (the upstream demo external WFS collections are not seeded). Only data providers the administrator configures in pygeoapi-config.yml (for example WFS, PostgreSQL, Elasticsearch or S3 sources) are contacted, and the HTML map view loads map tiles from tile.openstreetmap.org in the visitor's browser. No analytics or telemetry. Note: pygeoapi has no built-in authentication, so anyone who can reach the port can read published collections and execute configured processes; keep it on a trusted LAN only. Root-start exemption: the container starts as root only so the wrapper can seed the sample configuration and chown the TOS data folder to the image user ubuntu (1000:1000); it then drops to ubuntu via su before execing the upstream entrypoint, so pygeoapi itself never runs as root. Root only affects file ownership inside the mounted data folder
+Privacy policy: this package stores all application data only in its TOS data folder on this NAS. The packager collects no personal data. Retention period: data is retained only until the user deletes it in the application or uninstalls with data deletion; nothing is retained by the packager. User rights: users can access, correct and delete all of their data at any time through the application and the NAS file manager. Deletion channel: delete the data in the application, remove the app data folder in the NAS file manager, or uninstall with data deletion. Third-party sharing: no data is shared with third parties except as stated in the third-party API disclosure below, and the data actually sent at runtime is limited to what that disclosure states. Security measures: keep the NAS and this application updated, protect the NAS account with a strong password, and use the application on a trusted network as described above. Privacy policy URL: https://github.com/fe2131-art/tos-pygeoapi#privacy-policy Licence: packaged unmodified from the official upstream Docker image under the MIT licence; the full licence text and attribution are in the public source repository https://github.com/fe2131-art/tos-pygeoapi (upstream-LICENSE.txt) and all trademarks belong to their owners. Third-party API disclosure: the seeded configuration makes no external connections and sends no data off the NAS (upstream demo WMS not seeded). Only providers the administrator configures in pygeoapi-config.yml are contacted. In the visitor's browser, pages load Bootstrap and Leaflet from unpkg.com and map tiles from tile.openstreetmap.org. No analytics or telemetry. Note: no built-in authentication: anyone reaching the port can read collections and run configured processes; trusted LAN only.
 
 ## Licence
 
@@ -29,4 +30,4 @@ trademarks belong to their owners.
 
 ## Third-party API disclosure
 
-Third-party API disclosure: the seeded configuration makes no external connections and sends no data off the NAS (the upstream demo external WFS collections are not seeded). Only data providers the administrator configures in pygeoapi-config.yml (for example WFS, PostgreSQL, Elasticsearch or S3 sources) are contacted, and the HTML map view loads map tiles from tile.openstreetmap.org in the visitor's browser. No analytics or telemetry. Note: pygeoapi has no built-in authentication, so anyone who can reach the port can read published collections and execute configured processes; keep it on a trusted LAN only.
+Third-party API disclosure: the seeded configuration makes no external connections and sends no data off the NAS (upstream demo WMS not seeded). Only providers the administrator configures in pygeoapi-config.yml are contacted. In the visitor's browser, pages load Bootstrap and Leaflet from unpkg.com and map tiles from tile.openstreetmap.org. No analytics or telemetry. Note: no built-in authentication: anyone reaching the port can read collections and run configured processes; trusted LAN only.
